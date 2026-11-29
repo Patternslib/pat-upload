@@ -51,6 +51,11 @@ class Pattern extends BasePattern {
         this.template_preview = (await import("./templates/preview.html")).default;
         const template_upload = (await import("./templates/upload.html")).default;
 
+        if (this.destroyed) {
+            // Destroyed while loading. Don't create the Dropzone instance.
+            return;
+        }
+
         this.$el.addClass(this.options.className);
         this.$el.append(
             _.template(template_upload)({ _t: _t, label: _t(this.options.label) }),

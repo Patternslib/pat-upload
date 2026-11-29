@@ -128,4 +128,27 @@ describe("pat-upload", () => {
         expect(hidden_file_input.isConnected).toBe(false);
         expect(el["pattern-upload"]).toBeUndefined();
     });
+    it("does not create the Dropzone instance when destroyed while loading", async () => {
+        document.body.innerHTML = `<fieldset class="pat-upload" />`;
+        const el = document.querySelector(".pat-upload");
+        const { default: Dropzone } = await import("dropzone");
+        const instances_before = Dropzone.instances.length;
+
+        // Resolves when the pattern was initialized or not initialized.
+        // Patternslib 9.12 does not initialize patterns which were destroyed
+        // before init.
+        const done = Promise.race([
+            events.await_event(el, "init.upload.patterns"),
+            events.await_event(el, "not-init.upload.patterns"),
+        ]);
+        const instance = new Pattern(el);
+        // Emulate a destroy while the dependencies are loading. BasePattern
+        // sets this flag in destroy() since Patternslib 9.12.
+        instance.destroyed = true;
+        await done;
+
+        expect(instance.dropzone).toBeFalsy();
+        expect(Dropzone.instances.length).toBe(instances_before);
+        expect(el.querySelector(".upload-area")).toBe(null);
+    });
 });
