@@ -1,10 +1,11 @@
 import $ from "jquery";
 import _ from "underscore";
 import _t from "@patternslib/patternslib/src/core/i18n";
-import Base from "@patternslib/patternslib/src/core/base";
+import { BasePattern } from "@patternslib/patternslib/src/core/basepattern";
 import events from "@patternslib/patternslib/src/core/events";
 import logging from "@patternslib/patternslib/src/core/logging";
 import Parser from "@patternslib/patternslib/src/core/parser";
+import registry from "@patternslib/patternslib/src/core/registry";
 
 const log = logging.getLogger("pat-upload");
 
@@ -23,19 +24,25 @@ parser.add_argument("trigger", "button"); //string: What triggers the upload.  '
 parser.add_argument("url"); //string: If not used with a form, this option must provide the URL to submit to (null)
 parser.add_argument("headers"); // Optional headers as String in the form of "{'Key': 'Value'}"
 
-export default Base.extend({
-    name: "upload",
-    trigger: ".pat-upload",
-    parser: "patternslib",
-    defaults: {
+class Pattern extends BasePattern {
+    static name = "upload";
+    static trigger = ".pat-upload";
+    static parser = parser;
+
+    // Default Dropzone options.
+    defaults = {
         addRemoveLinks: false,
         maxFiles: null,
         maxFilesize: 99999999, // let's not have a max by default...
         previewTemplate: null,
-    },
-    template_preview: null,
+    };
+    template_preview = null;
+    dropzone = null;
 
-    async init($el, opts) {
+    async init() {
+        this.$el = $(this.el);
+        this.options = { ...this.defaults, ...this.options };
+
         if (window.__patternslib_import_styles) {
             import("dropzone/dist/basic.css");
         }
@@ -44,13 +51,17 @@ export default Base.extend({
         this.template_preview = (await import("./templates/preview.html")).default;
         const template_upload = (await import("./templates/upload.html")).default;
 
-        this.cfgs = _.extend(_.clone(this.defaults), parser.parse($el, opts, true)[0]);
-        this.$el.addClass(this.cfgs.className);
+        if (this.destroyed) {
+            // Destroyed while loading. Don't create the Dropzone instance.
+            return;
+        }
+
+        this.$el.addClass(this.options.className);
         this.$el.append(
-            _.template(template_upload)({ _t: _t, label: _t(this.cfgs.label) })
+            _.template(template_upload)({ _t: _t, label: _t(this.options.label) }),
         );
 
-        if (!this.cfgs.ajaxUpload) {
+        if (!this.options.ajaxUpload) {
             // no ajax upload, drop the fallback
             $(".fallback", this.$el).remove();
         }
@@ -61,14 +72,20 @@ export default Base.extend({
             // you can get a proper log of it
             this.dropzone = new Dropzone(
                 $(".upload-area", this.$el)[0],
-                this.getDzoneOptions()
+                this.getDzoneOptions(),
             );
         } catch (e) {
             log.error(e);
             throw e;
         }
         this.registerHandlers();
-    },
+    }
+
+    destroy() {
+        this.dropzone?.destroy();
+        this.dropzone = null;
+        super.destroy();
+    }
 
     refresh() {
         const subform = this.el.closest(".pat-subform");
@@ -83,13 +100,13 @@ export default Base.extend({
                 form.dispatchEvent(events.submit_event());
             }
         }
-    },
+    }
 
     registerHandlers() {
         this.dropzone.on(
             "complete",
             $.proxy(function (file) {
-                if (this.cfgs.postUpload) {
+                if (this.options.postUpload) {
                     setTimeout(function () {
                         $(file.previewElement).fadeOut();
                     }, 1000);
@@ -101,30 +118,30 @@ export default Base.extend({
                 ) {
                     this.refresh();
                 }
-            }, this)
+            }, this),
         );
-    },
+    }
 
     getUrl() {
-        let url = this.cfgs.url;
+        let url = this.options.url;
         if (!url) {
             const $form = this.$el.closest("form");
             url = $form.length > 0 ? $form.attr("action") : window.location.href;
         }
         return url;
-    },
+    }
 
     getDzoneOptions() {
-        if (typeof this.cfgs.clickable === "string") {
-            this.cfgs.clickable = this.cfgs.clickable === "true" ? true : false;
+        if (typeof this.options.clickable === "string") {
+            this.options.clickable = this.options.clickable === "true" ? true : false;
         }
-        const options = $.extend({}, this.cfgs);
+        const options = $.extend({}, this.options);
         delete options.postUpload;
-        if (this.cfgs.previewsContainer) {
+        if (this.options.previewsContainer) {
             /* If they have a select but it's not an id, let's make an id selector
              * so we can target the correct container. dropzone is weird here...
              */
-            const $preview = this.$el.find(this.cfgs.previewsContainer);
+            const $preview = this.$el.find(this.options.previewsContainer);
             if ($preview.length > 0) {
                 options.previewsContainer = $preview[0];
             }
@@ -136,13 +153,17 @@ export default Base.extend({
         // https://github.com/enyo/dropzone/wiki/Combine-normal-form-with-Dropzone
 
         try {
-            if (this.cfgs.headers) {
-                options.headers = JSON.parse(this.cfgs.headers);
+            if (this.options.headers) {
+                options.headers = JSON.parse(this.options.headers);
             }
         } catch {
             log.warn("Could not parse the headers option");
         }
 
         return options;
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
