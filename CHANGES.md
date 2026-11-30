@@ -8,24 +8,22 @@
 
     pat-upload is now based on BasePattern:
 
-    - The Dropzone instance is destroyed when the pattern is destroyed. This
+  - The Dropzone instance is destroyed when the pattern is destroyed. This
       cancels running uploads, removes the hidden file input which Dropzone
       appends to the document body and removes the instance from the global
       `Dropzone.instances` list.
 
-    - The options are parsed by the pattern parser and merged with the Dropzone
+  - The options are parsed by the pattern parser and merged with the Dropzone
       defaults into `this.options`. The previous parsing in multiple mode, of
       which only the first result was used, is equivalent to the default parsing.
 
-    - Add tests.
+  - Add tests.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class. The jQuery plugin and the static `init($el)` method are gone.
     `this.cfgs` was replaced by `this.options`.
 
     Ref: Patternslib ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 ### Bug Fixes
 
@@ -39,8 +37,6 @@
     This relies on the `destroyed` flag of BasePattern, which is set by
     `destroy()` since @patternslib/patternslib 9.12.0. With older versions the
     pattern behaves as before.
-
-    Assisted-by: Claude Opus 5.5
 
 ### Maintenance
 
