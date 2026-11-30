@@ -1,5 +1,54 @@
 # Changelog
 
+## [4.0.0](https://github.com/Patternslib/pat-upload/compare/3.1.2...4.0.0) (2026-11-30)
+
+### Breaking Changes
+
+- **pat-upload:** Migrate to a class based pattern. ([ecd0a82](https://github.com/Patternslib/pat-upload/commit/ecd0a821e112bc8eeef6f6a0be3e5926aae407ff))
+
+    pat-upload is now based on BasePattern:
+
+    - The Dropzone instance is destroyed when the pattern is destroyed. This
+      cancels running uploads, removes the hidden file input which Dropzone
+      appends to the document body and removes the instance from the global
+      `Dropzone.instances` list.
+
+    - The options are parsed by the pattern parser and merged with the Dropzone
+      defaults into `this.options`. The previous parsing in multiple mode, of
+      which only the first result was used, is equivalent to the default parsing.
+
+    - Add tests.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init($el)` method are gone.
+    `this.cfgs` was replaced by `this.options`.
+
+    Ref: Patternslib ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+### Bug Fixes
+
+- **pat-upload:** Do not create the Dropzone instance when destroyed during initialization. ([a26c0ef](https://github.com/Patternslib/pat-upload/commit/a26c0ef5b9d5479cafa83b439be931186df4406e))
+
+    When the pattern was destroyed while Dropzone and the templates were
+    loading, the upload area and the Dropzone instance were created anyway
+    afterwards and were never removed. Now the initialization stops when the
+    pattern was destroyed while loading.
+
+    This relies on the `destroyed` flag of BasePattern, which is set by
+    `destroy()` since @patternslib/patternslib 9.12.0. With older versions the
+    pattern behaves as before.
+
+    Assisted-by: Claude Opus 5.5
+
+### Maintenance
+
+- @patternslib/dev upgrade - ignore stats.json and stats.html. ([e8b0d71](https://github.com/Patternslib/pat-upload/commit/e8b0d71946449081f539e10b0da60f4395a356bd))
+- @patternslib/dev upgrade - remove build:stats script in favor of make stats.json. ([5789c6e](https://github.com/Patternslib/pat-upload/commit/5789c6e49269a5af1f8e3ca47abff2ea74441a00))
+- Update dependencies. ([78d6ef2](https://github.com/Patternslib/pat-upload/commit/78d6ef2511d122e97db7c53695d4595713bc4863))
+- Update pnpm. ([5d450b0](https://github.com/Patternslib/pat-upload/commit/5d450b0a5b50911cc44f8ce82cfdd430028e8a9b))
+
 ## [3.1.2](https://github.com/Patternslib/pat-upload/compare/3.1.1...3.1.2) (2026-11-09)
 
 ### Bug Fixes
